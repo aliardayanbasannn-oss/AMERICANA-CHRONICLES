@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMERICANA CHRONICLES — ABD Dijital Tarih Arşivi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cinzel (Tarihi başlıklar için zarif serif dokunuşu) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        usaRed: '#B22234',
+                        usaBlue: '#3C3B6E',
+                        archiveNavy: '#070B14',
+                        archiveGold: '#D4AF37',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background-color: #070B14;
+            color: #f8fafc;
+            overflow-x: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Arka plan bayrak canvas'ı */
+        #flagCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            display: block;
+            transition: filter 0.5s ease;
+        }
+
+        /* Sinematik Sepya / Arşiv Filtresi */
+        #flagCanvas.cinematic-archive {
+            filter: contrast(115%) saturate(75%) brightness(0.75) sepia(18%);
+        }
+
+        /* Koyu Glassmorphism Kart Stilleri */
+        .glass-panel {
+            background: rgba(7, 11, 20, 0.74);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 0 10px 35px 0 rgba(0, 0, 0, 0.55);
+        }
+
+        .glass-card {
+            background: rgba(11, 17, 30, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(212, 175, 55, 0.45);
+            background: rgba(16, 24, 42, 0.85);
+            transform: translateY(-3px);
+            box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.7), 0 0 18px rgba(212, 175, 55, 0.12);
+        }
+
+        /* Özel Range Slider Stili */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 5px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #D4AF37;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -4.5px;
+            box-shadow: 0 0 8px rgba(212, 175, 55, 0.8);
+        }
+
+        /* Modal Animasyonu */
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal {
+            animation: modalFadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="relative antialiased selection:bg-archiveGold selection:text-archiveNavy">
+
+    <!-- Arka Plan Dalgalanan ABD Bayrağı Canvas -->
+    <canvas id="flagCanvas"></canvas>
+
+    <!-- Koyu Vinyet / Okunabilirlik Katmanı -->
+    <div id="vignetteOverlay" class="fixed inset-0 pointer-events-none z-0 bg-gradient-to-b from-[#070B14]/75 via-[#070B14]/55 to-[#070B14]/90 transition-opacity duration-500"></div>
+
+    <!-- Üst Navigasyon Barı -->
+    <header class="sticky top-3 z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+        <nav class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <!-- Marka Logosu -->
+            <a href="#top" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-usaRed via-archiveNavy to-usaBlue flex items-center justify-center border border-archiveGold/40 shadow-lg group-hover:border-archiveGold transition">
+                    <!-- Minimalist Yıldız Amblemi -->
+                    <svg class="w-5 h-5 text-archiveGold" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-serif font-bold tracking-wider text-white text-sm sm:text-base block leading-none">AMERICANA CHRONICLES</span>
+                    <span class="text-[11px] text-archiveGold/90 tracking-wide block mt-1">Dijital Tarih Arşivi • 1776 — Günümüz</span>
+                </div>
+            </a>
+
+            <!-- Hızlı Geçiş Linkleri (Masaüstü) -->
+            <div class="hidden md:flex items-center gap-6 text-xs font-medium text-slate-300">
+                <a href="#timeline" class="hover:text-archiveGold transition">Zaman Tüneli</a>
+                <a href="#leaders" class="hover:text-archiveGold transition">Kurucu Babalar</a>
+                <a href="#symbols" class="hover:text-archiveGold transition">Eyaletler & Semboller</a>
+                <a href="#quiz" class="hover:text-archiveGold transition">Tarih Testi</a>
+            </div>
+
+            <!-- Atmosfer Modu Butonu -->
+            <div class="flex items-center gap-2">
+                <button id="toggleAtmosphereBtn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/15 border border-archiveGold/30 text-slate-100 transition flex items-center gap-2">
+                    <span id="atmosphereDot" class="w-2 h-2 rounded-full bg-archiveGold animate-pulse"></span>
+                    <span id="atmosphereLabel">Mod: Gece Arşivi</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Mobil Hızlı Geçiş Menüsü -->
+        <div class="flex md:hidden items-center justify-around glass-panel rounded-xl mt-2 py-2 px-2 text-[11px] font-medium text-slate-300">
+            <a href="#timeline" class="hover:text-archiveGold px-2 py-1">Zaman Tüneli</a>
+            <a href="#leaders" class="hover:text-archiveGold px-2 py-1">Liderler</a>
+            <a href="#symbols" class="hover:text-archiveGold px-2 py-1">Semboller</a>
+            <a href="#quiz" class="hover:text-archiveGold px-2 py-1">Tarih Testi</a>
+        </div>
+    </header>
+
+    <!-- Ana İçerik Konteyneri -->
+    <main id="top" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 flex flex-col gap-16">
+
+        <!-- 1. HERO BÖLÜMÜ -->
+        <section class="glass-panel rounded-3xl p-7 sm:p-12 text-center relative overflow-hidden border-archiveGold/20">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-archiveGold/15 border border-archiveGold/35 text-archiveGold text-xs font-semibold tracking-wide mb-5">
+                <span>★ E PLURIBUS UNUM • ÇOKLUKTAN BİRLİĞE ★</span>
+            </div>
+
+            <h1 class="font-serif text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-4 leading-tight">
+                AMERICANA <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-archiveGold to-amber-400">CHRONICLES</span>
+            </h1>
+
+            <p class="text-base sm:text-xl font-medium text-slate-200 max-w-3xl mx-auto mb-3">
+                Amerika Birleşik Devletleri'nin Kuruluşundan Günümüze Dijital Tarih Arşivi
+            </p>
+
+            <p class="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto leading-relaxed mb-8">
+                13 koloninin bağımsızlık bildirisinden iç savaşın ateşine, sanayi devriminden Ay'a atılan ilk adıma kadar modern Amerika'yı şekillendiren dönüm noktalarını, kurucu liderleri ve tarihi belgeleri keşfedin.
+            </p>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <a href="#timeline" class="px-6 py-3 rounded-xl bg-gradient-to-r from-usaRed to-red-800 hover:from-red-600 hover:to-red-700 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-red-950/50 border border-red-400/20 transition flex items-center gap-2">
+                    <span>Tarih Yolculuğuna Başla</span>
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </a>
+                <a href="#quiz" class="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold border border-white/15 transition">
+                    Bilgini Test Et
+                </a>
+            </div>
+
+            <!-- Hızlı İstatistik Şeridi -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-10 pt-8 border-t border-white/10 text-center">
+                <div>
+                    <div class="font-serif text-xl sm:text-2xl font-bold text-archiveGold">4 Temmuz 1776</div>
+                    <div class="text-xs text-slate-400 mt-0.5">Bağımsızlık İlanı</div>
+                </div>
+                <div>
+                    <div class="font-serif text-xl sm:text-2xl font-bold text-white">13 → 50</div>
+                    <div class="text-xs text-slate-400 mt-0.5">Koloniden Eyalete</div>
+                </div>
+                <div>
+                    <div class="font-serif text-xl sm:text-2xl font-bold text-white">1787</div>
+                    <div class="text-xs text-slate-400 mt-0.5">ABD Anayasası</div>
+                </div>
+                <div>
+                    <div class="font-serif text-xl sm:text-2xl font-bold text-archiveGold">20 Temmuz 1969</div>
+                    <div class="text-xs text-slate-400 mt-0.5">Apollo 11 Ay İnişi</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. İNTERAKTİF TARİHİ ZAMAN TÜNELİ -->
+        <section id="timeline" class="scroll-mt-24">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-widest text-archiveGold block mb-1">Kronolojik Arşiv</span>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white">Tarihi Dönüm Noktaları & Zaman Tüneli</h2>
+                </div>
+
+                <!-- Dönem Filtre Butonları -->
+                <div id="eraFilters" class="flex flex-wrap gap-2">
+                    <button data-era="all" class="era-btn active px-3.5 py-2 rounded-xl text-xs font-semibold bg-archiveGold text-archiveNavy transition">Tümü</button>
+                    <button data-era="founding" class="era-btn px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">1776 Bağımsızlık & Kuruluş</button>
+                    <button data-era="civilwar" class="era-btn px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">1861-1865 İç Savaş & Birlik</button>
+                    <button data-era="worldwars" class="era-btn px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">1920-1945 Sanayi & Dünya Savaşları</button>
+                    <button data-era="modern" class="era-btn px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">1969 Uzay Çağı & Modern ABD</button>
+                </div>
+            </div>
+
+            <!-- Zaman Tüneli Kartları Grid -->
+            <div id="timelineGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- JavaScript ile dinamik doldurulacak -->
+            </div>
+        </section>
+
+        <!-- 3. KURUCU BABALAR & TARİHE YÖN VEREN LİDERLER -->
+        <section id="leaders" class="scroll-mt-24">
+            <div class="mb-6">
+                <span class="text-xs font-semibold uppercase tracking-widest text-archiveGold block mb-1">Liderlik Mirası</span>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white">Kurucu Babalar & Tarihe Yön Veren Liderler</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">Ulusun kaderini belirleyen dört ikonik başkanın vizyonu ve tarihi katkıları.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- George Washington -->
+                <article class="glass-card rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-4 mb-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-usaBlue to-slate-900 border border-archiveGold/40 flex items-center justify-center font-serif font-bold text-archiveGold text-lg shrink-0">
+                                    GW
+                                </div>
+                                <div>
+                                    <h3 class="font-serif text-lg sm:text-xl font-bold text-white">George Washington</h3>
+                                    <span class="text-xs text-archiveGold font-medium">1. ABD Başkanı • Görev: 1789 – 1797</span>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] bg-white/10 text-slate-300 shrink-0">Kurucu Baba</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                            Amerikan Bağımsızlık Savaşı'nda Kıta Ordusu'nun başkomutanı olarak Britanya'ya karşı zafer kazandı. Anayasa Konvansiyonu'na başkanlık etti ve iki dönem sonunda görevi gönüllü devrederek demokratik başkanlık geleneğinin temelini attı.
+                        </p>
+                    </div>
+                    <blockquote class="p-3.5 rounded-2xl bg-black/40 border-l-2 border-archiveGold text-xs italic text-slate-200">
+                        "Özgürlük bir kez kök saldığında, hızla büyüyen bir bitkidir."
+                    </blockquote>
+                </article>
+
+                <!-- Thomas Jefferson -->
+                <article class="glass-card rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-4 mb-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-usaRed to-slate-900 border border-archiveGold/40 flex items-center justify-center font-serif font-bold text-archiveGold text-lg shrink-0">
+                                    TJ
+                                </div>
+                                <div>
+                                    <h3 class="font-serif text-lg sm:text-xl font-bold text-white">Thomas Jefferson</h3>
+                                    <span class="text-xs text-archiveGold font-medium">3. ABD Başkanı • Görev: 1801 – 1809</span>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] bg-white/10 text-slate-300 shrink-0">Bağımsızlık Yazarı</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                            1776 Amerikan Bağımsızlık Bildirgesi'nin baş yazarıdır. Başkanlık döneminde Fransa'dan gerçekleştirdiği "Louisiana Satın Alımı" ile ABD topraklarını iki katına çıkardı ve batıya doğru keşif seferlerini başlattı.
+                        </p>
+                    </div>
+                    <blockquote class="p-3.5 rounded-2xl bg-black/40 border-l-2 border-archiveGold text-xs italic text-slate-200">
+                        "Bütün insanların eşit yaratıldığı ve yaratıcıları tarafından devredilemez haklarla donatıldığı gerçeğini apaçık kabul ediyoruz."
+                    </blockquote>
+                </article>
+
+                <!-- Abraham Lincoln -->
+                <article class="glass-card rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-4 mb-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-700 to-slate-950 border border-archiveGold/40 flex items-center justify-center font-serif font-bold text-archiveGold text-lg shrink-0">
+                                    AL
+                                </div>
+                                <div>
+                                    <h3 class="font-serif text-lg sm:text-xl font-bold text-white">Abraham Lincoln</h3>
+                                    <span class="text-xs text-archiveGold font-medium">16. ABD Başkanı • Görev: 1861 – 1865</span>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] bg-white/10 text-slate-300 shrink-0">Birliğin Koruyucusu</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                            Ülkenin en kanlı krizi olan Amerikan İç Savaşı boyunca ulusal birliği korudu. 1863'te ilan ettiği Özgürlük Bildirgesi ile köleliğin kaldırılmasının önünü açtı ve modern Amerikan demokrasisini yeniden tanımladı.
+                        </p>
+                    </div>
+                    <blockquote class="p-3.5 rounded-2xl bg-black/40 border-l-2 border-archiveGold text-xs italic text-slate-200">
+                        "Halkın, halk tarafından ve halk için yönetimi yeryüzünden silinmeyecektir."
+                    </blockquote>
+                </article>
+
+                <!-- Franklin D. Roosevelt -->
+                <article class="glass-card rounded-3xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-4 mb-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-900 to-slate-950 border border-archiveGold/40 flex items-center justify-center font-serif font-bold text-archiveGold text-lg shrink-0">
+                                    FDR
+                                </div>
+                                <div>
+                                    <h3 class="font-serif text-lg sm:text-xl font-bold text-white">Franklin D. Roosevelt</h3>
+                                    <span class="text-xs text-archiveGold font-medium">32. ABD Başkanı • Görev: 1933 – 1945</span>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] bg-white/10 text-slate-300 shrink-0">4 Dönem Başkan</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                            1929 Büyük Buhranı'ndan çıkış için "New Deal" (Yeni Düzen) ekonomik reformlarını hayata geçirdi. II. Dünya Savaşı'nda Müttefik güçlere liderlik ederek ABD'yi küresel bir süper güç konumuna taşıdı.
+                        </p>
+                    </div>
+                    <blockquote class="p-3.5 rounded-2xl bg-black/40 border-l-2 border-archiveGold text-xs italic text-slate-200">
+                        "Korkmamız gereken tek şey, korkunun kendisidir."
+                    </blockquote>
+                </article>
+            </div>
+        </section>
+
+        <!-- 4. EYALETLER & ULUSAL SEMBOLLER BÖLÜMÜ -->
+        <section id="symbols" class="scroll-mt-24">
+            <div class="mb-6">
+                <span class="text-xs font-semibold uppercase tracking-widest text-archiveGold block mb-1">Kültürel Miras</span>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white">Eyaletler & Ulusal Semboller</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="text-2xl mb-3">🇺🇸</div>
+                    <h3 class="font-serif font-bold text-white text-base mb-1.5">Yıldızlar ve Çizgiler</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Bayraktaki <strong class="text-white">13 kırmızı-beyaz şerit</strong> bağımsızlığını ilan eden ilk 13 koloniyi, mavi kantondaki <strong class="text-white">50 yıldız</strong> ise bugünkü 50 eyaleti temsil eder.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="text-2xl mb-3">🗽</div>
+                    <h3 class="font-serif font-bold text-white text-base mb-1.5">Özgürlük Heykeli</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        1886'da Fransa tarafından dostluk nişanesi olarak hediye edildi. Elindeki tablette Roma rakamlarıyla <strong class="text-white">4 Temmuz 1776</strong> tarihi yazılıdır.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="text-2xl mb-3">🦅</div>
+                    <h3 class="font-serif font-bold text-white text-base mb-1.5">Kel Kartal & Büyük Mühür</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        1782'de ulusal amblem seçilen Kel Kartal, bir pençesinde barışı simgeleyen <strong class="text-white">zeytin dalı</strong>, diğerinde ise savunmayı simgeleyen <strong class="text-white">13 ok</strong> tutar.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="text-2xl mb-3">📜</div>
+                    <h3 class="font-serif font-bold text-white text-base mb-1.5">Haklar Bildirgesi (1791)</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        ABD Anayasası'na eklenen ilk 10 değişikliktir. İfade özgürlüğü, basın özgürlüğü ve adil yargılanma gibi temel bireysel hakları güvence altına alır.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. İNTERAKTİF TARİH TESTİ & GÜNÜN TARİHİ NOTU -->
+        <section id="quiz" class="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            
+            <!-- Sol: ABD Tarihini Ne Kadar Tanıyorsun? (Mini Quiz) -->
+            <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between border-archiveGold/25">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-archiveGold/20 text-archiveGold border border-archiveGold/30">
+                            🏛️ İnteraktif Tarih Testi
+                        </span>
+                        <span id="quizScoreBadge" class="text-xs font-mono text-slate-300 bg-white/10 px-3 py-1 rounded-lg">
+                            Skor: 0 / 5
+                        </span>
+                    </div>
+
+                    <h2 class="font-serif text-xl sm:text-2xl font-bold text-white mb-2">ABD Tarihini Ne Kadar Tanıyorsun?</h2>
+                    
+                    <div id="quizContainer" class="mt-4">
+                        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                            <span id="quizProgress">Soru 1 / 5</span>
+                            <span id="quizEraTag" class="text-archiveGold">Kuruluş Dönemi</span>
+                        </div>
+                        <p id="quizQuestion" class="text-sm sm:text-base font-medium text-white mb-4 leading-relaxed">
+                            Soru yükleniyor...
+                        </p>
+                        <div id="quizOptions" class="space-y-2.5">
+                            <!-- Şıklar JS ile oluşturulacak -->
+                        </div>
+                        <div id="quizFeedback" class="hidden mt-4 p-3 rounded-xl text-xs leading-relaxed"></div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+                    <button id="restartQuizBtn" class="text-xs text-slate-400 hover:text-white underline underline-offset-4">
+                        Testi Sıfırla
+                    </button>
+                    <button id="nextQuestionBtn" disabled class="px-5 py-2.5 rounded-xl bg-archiveGold disabled:opacity-40 disabled:cursor-not-allowed text-archiveNavy font-bold text-xs sm:text-sm transition">
+                        Sonraki Soru →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sağ: Günün Tarihi Notu & Arşiv Bilinmeyenleri -->
+            <div class="lg:col-span-5 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-usaRed/30 text-red-200 border border-red-400/30">
+                            📜 Günün Tarihi Notu
+                        </span>
+                        <span id="noteIndex" class="text-xs font-mono text-slate-400">#01</span>
+                    </div>
+
+                    <h3 id="noteTitle" class="font-serif text-lg sm:text-xl font-bold text-white mb-3">
+                        1867 Alaska Satın Alımı
+                    </h3>
+
+                    <p id="noteBody" class="text-xs sm:text-sm text-slate-300 leading-relaxed min-h-[110px] transition-opacity duration-200">
+                        ABD Dışişleri Bakanı William Seward, 1867 yılında Alaska'yı Rus İmparatorluğu'ndan 7.2 milyon dolara (dönüm başına yaklaşık 2 sent) satın aldığında basında "Seward'ın Aptallığı" olarak alay konusu olmuştu. Yıllar sonra bölgede keşfedilen devasa altın ve petrol rezervleri bu hamleyi tarihin en kârlı anlaşmalarından birine dönüştürdü.
+                    </p>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-white/10 flex flex-col gap-3">
+                    <button id="randomNoteBtn" class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4 text-archiveGold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span>Yeni Tarihi Not Çek</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Alt Bilgi (Footer) -->
+    <footer class="relative z-10 border-t border-white/10 bg-[#070B14]/85 backdrop-blur-md py-6 text-center px-4">
+        <p class="font-serif text-xs tracking-wider text-archiveGold">AMERICANA CHRONICLES</p>
+        <p class="text-[11px] text-slate-400 mt-1">Amerika Birleşik Devletleri'nin Kuruluşundan Günümüze Dijital Tarih Arşivi • Tüm Hakları Saklıdır</p>
+    </footer>
+
+    <!-- SAĞ ALT YÜZEN BAYRAK RÜZGAR & ANİMASYON KONTROLCÜSÜ -->
+    <div class="fixed bottom-4 right-4 z-40 glass-panel rounded-2xl p-3 sm:px-4 sm:py-3 border-archiveGold/30 flex items-center gap-3 shadow-2xl">
+        <button id="playPauseFlagBtn" title="Dalgalanmayı Duraklat / Oynat" class="w-8 h-8 rounded-xl bg-archiveGold/20 hover:bg-archiveGold/30 text-archiveGold flex items-center justify-center transition shrink-0">
+            <!-- Pause Icon -->
+            <svg id="pauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            <!-- Play Icon (Hidden by default) -->
+            <svg id="playIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+
+        <div class="flex flex-col w-24 sm:w-32">
+            <div class="flex justify-between text-[10px] text-slate-300 mb-1">
+                <span>Rüzgar Hızı</span>
+                <span id="windSpeedLabel" class="font-mono text-archiveGold">1.0x</span>
+            </div>
+            <input id="windSpeedSlider" type="range" min="0.2" max="2.8" step="0.1" value="1.0" aria-label="Rüzgar Hızı">
+        </div>
+    </div>
+
+    <!-- TARİHİ OLAY DETAY MODALI -->
+    <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-panel border-archiveGold/40 rounded-3xl max-w-2xl w-full p-6 sm:p-8 relative animate-modal shadow-2xl">
+            <button id="closeModalBtn" aria-label="Kapat" class="absolute top-5 right-5 w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition">
+                ✕
+            </button>
+
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span id="modalYear" class="px-3 py-1 rounded-lg bg-usaRed text-white font-mono text-xs font-bold">1776</span>
+                <span id="modalEraBadge" class="px-3 py-1 rounded-lg bg-archiveGold/20 text-archiveGold text-xs font-medium">Kuruluş Dönemi</span>
+            </div>
+
+            <h3 id="modalTitle" class="font-serif text-2xl sm:text-3xl font-bold text-white mb-4">
+                Olay Başlığı
+            </h3>
+
+            <p id="modalDescription" class="text-sm sm:text-base text-slate-200 leading-relaxed mb-6">
+                Detaylı tarihi açıklama...
+            </p>
+
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+                <span class="text-xs font-semibold uppercase tracking-wider text-archiveGold block mb-1">Kilit İsimler & Önemi</span>
+                <p id="modalFigures" class="text-xs sm:text-sm text-slate-300">
+                    Kilit figürler...
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         * 1. DALGALANAN ABD BAYRAĞI HTML5 CANVAS SİMÜLASYONU
+         * =========================================================================
+         */
+        const canvas = document.getElementById('flagCanvas');
+        const ctx = canvas.getContext('2d');
+        const flagBuffer = document.createElement('canvas');
+        const bCtx = flagBuffer.getContext('2d');
+
+        let windSpeed = 1.0;
+        let waveAmplitude = 17;
+        let time = 0;
+        let isPlaying = true;
+
+        const FLAG_COLORS = {
+            red: '#B22234',
+            white: '#FFFFFF',
+            blue: '#3C3B6E'
+        };
+
+        function drawStar(context, cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = (Math.PI / 2) * 3;
+            let x = cx;
+            let y = cy;
+            const step = Math.PI / spikes;
+
+            context.beginPath();
+            context.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                context.lineTo(x, y);
+                rot += step;
+
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                context.lineTo(x, y);
+                rot += step;
+            }
+            context.lineTo(cx, cy - outerRadius);
+            context.closePath();
+            context.fillStyle = FLAG_COLORS.white;
+            context.fill();
+        }
+
+        function renderStaticFlagTexture(width, height) {
+            flagBuffer.width = width;
+            flagBuffer.height = height;
+
+            const stripeHeight = height / 13;
+
+            // 13 Yatay Şerit
+            for (let i = 0; i < 13; i++) {
+                bCtx.fillStyle = i % 2 === 0 ? FLAG_COLORS.red : FLAG_COLORS.white;
+                bCtx.fillRect(0, i * stripeHeight, width, Math.ceil(stripeHeight));
+            }
+
+            // Mavi Kanton
+            const cantonHeight = stripeHeight * 7;
+            const cantonWidth = width * 0.40;
+            bCtx.fillStyle = FLAG_COLORS.blue;
+            bCtx.fillRect(0, 0, cantonWidth, cantonHeight);
+
+            // 50 Yıldız
+            const rows = 9;
+            const rowSpacing = cantonHeight / (rows + 1);
+            const colSpacing = cantonWidth / 12;
+            const outerR = Math.min(rowSpacing, colSpacing) * 0.42;
+            const innerR = outerR * 0.382;
+
+            for (let row = 0; row < rows; row++) {
+                const isSixStarRow = row % 2 === 0;
+                const starsInRow = isSixStarRow ? 6 : 5;
+                const startX = isSixStarRow ? colSpacing : colSpacing * 2;
+                const y = (row + 1) * rowSpacing;
+
+                for (let col = 0; col < starsInRow; col++) {
+                    const x = startX + col * (colSpacing * 2);
+                    drawStar(bCtx, x, y, 5, outerR, innerR);
+                }
+            }
+
+            // İnce kumaş dokusu çizgileri
+            bCtx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+            for (let y = 0; y < height; y += 3) {
+                bCtx.fillRect(0, y, width, 1);
+            }
+        }
+
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            ctx.scale(dpr, dpr);
+
+            renderStaticFlagTexture(Math.ceil(w + 80), Math.ceil(h + 80));
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function animateFlag() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            ctx.clearRect(0, 0, w, h);
+
+            if (isPlaying) {
+                time += 0.032 * windSpeed;
+            }
+
+            const sliceWidth = 2;
+            const totalSlices = Math.ceil(w / sliceWidth);
+            const wavelength = 0.011;
+
+            for (let i = 0; i < totalSlices; i++) {
+                const x = i * sliceWidth;
+                const distanceFactor = 0.35 + (x / w) * 0.85;
+                
+                const primaryWave = Math.sin(x * wavelength - time);
+                const secondaryWave = Math.sin(x * (wavelength * 2.2) - time * 1.5) * 0.22;
+                const yOffset = (primaryWave + secondaryWave) * waveAmplitude * distanceFactor;
+
+                const srcX = Math.min(x + 20, flagBuffer.width - sliceWidth);
+                ctx.drawImage(
+                    flagBuffer,
+                    srcX, 20, sliceWidth, flagBuffer.height - 40,
+                    x, yOffset - 15, sliceWidth + 0.5, h + 30
+                );
+
+                // Işık ve gölge kırılmaları (Crests & Troughs)
+                const slope = Math.cos(x * wavelength - time);
+                if (slope > 0) {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${slope * 0.11 * distanceFactor})`;
+                    ctx.fillRect(x, yOffset - 15, sliceWidth + 0.5, h + 30);
+                } else {
+                    ctx.fillStyle = `rgba(0, 0, 0, ${Math.abs(slope) * 0.30 * distanceFactor})`;
+                    ctx.fillRect(x, yOffset - 15, sliceWidth + 0.5, h + 30);
+                }
+            }
+
+            requestAnimationFrame(animateFlag);
+        }
+
+        requestAnimationFrame(animateFlag);
+
+        // Yüzen Bayrak Kontrolcü İşlevleri
+        const windSpeedSlider = document.getElementById('windSpeedSlider');
+        const windSpeedLabel = document.getElementById('windSpeedLabel');
+        const playPauseFlagBtn = document.getElementById('playPauseFlagBtn');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const playIcon = document.getElementById('playIcon');
+
+        windSpeedSlider.addEventListener('input', (e) => {
+            windSpeed = parseFloat(e.target.value);
+            windSpeedLabel.textContent = `${windSpeed.toFixed(1)}x`;
+            waveAmplitude = 10 + windSpeed * 8;
+        });
+
+        playPauseFlagBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            pauseIcon.classList.toggle('hidden', !isPlaying);
+            playIcon.classList.toggle('hidden', isPlaying);
+        });
+
+        // Gece / Sinematik Arşiv Modu Geçişi
+        const toggleAtmosphereBtn = document.getElementById('toggleAtmosphereBtn');
+        const atmosphereLabel = document.getElementById('atmosphereLabel');
+        const atmosphereDot = document.getElementById('atmosphereDot');
+        let isCinematicArchive = false;
+
+        toggleAtmosphereBtn.addEventListener('click', () => {
+            isCinematicArchive = !isCinematicArchive;
+            if (isCinematicArchive) {
+                canvas.classList.add('cinematic-archive');
+                atmosphereLabel.textContent = 'Mod: Sinematik Arşiv';
+                atmosphereDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+            } else {
+                canvas.classList.remove('cinematic-archive');
+                atmosphereLabel.textContent = 'Mod: Gece Arşivi';
+                atmosphereDot.className = 'w-2 h-2 rounded-full bg-archiveGold animate-pulse';
+            }
+        });
+
+
+        /**
+         * =========================================================================
+         * 2. İNTERAKTİF TARİHİ ZAMAN TÜNELİ VERİLERİ & MODAL MANTIĞI
+         * =========================================================================
+         */
+        const historicalEvents = [
+            {
+                year: "4 Temmuz 1776",
+                era: "founding",
+                eraLabel: "1776 Bağımsızlık & Kuruluş",
+                title: "Amerikan Bağımsızlık Bildirgesi",
+                summary: "13 Amerikan kolonisi, Büyük Britanya Krallığı'ndan ayrılarak bağımsız ve egemen bir ulus olduklarını dünyaya ilan etti.",
+                details: "Philadelphia'daki İkinci Kıta Kongresi'nde kabul edilen ve büyük ölçüde Thomas Jefferson tarafından kaleme alınan bildirge, tüm insanların yaşam, özgürlük ve mutluluğu arama haklarına sahip olduğunu vurgulayarak modern demokrasi tarihine damga vurdu.",
+                figures: "Thomas Jefferson, John Adams, Benjamin Franklin, John Hancock"
+            },
+            {
+                year: "17 Eylül 1787",
+                era: "founding",
+                eraLabel: "1776 Bağımsızlık & Kuruluş",
+                title: "ABD Anayasası'nın Kabulü",
+                summary: "Güçler ayrılığı ilkesine dayanan ve bugün hâlâ yürürlükte olan dünyanın en eski yazılı ulusal anayasalarından biri imzalandı.",
+                details: "Yasama (Kongre), Yürütme (Başkan) ve Yargı (Yüksek Mahkeme) organları arasında denge ve denetleme mekanizması kuran anayasa, federal devlet yapısını güvence altına aldı.",
+                figures: "James Madison, George Washington, Alexander Hamilton"
+            },
+            {
+                year: "1861 – 1865",
+                era: "civilwar",
+                eraLabel: "1861-1865 İç Savaş & Birlik",
+                title: "Amerikan İç Savaşı ve Özgürlük Bildirgesi",
+                summary: "Kuzey (Birlik) ile köleliği savunan Güney (Konfederasyon) eyaletleri arasındaki savaş, ulusun bölünmesini önledi ve köleliği sona erdirdi.",
+                details: "Başkan Abraham Lincoln'ün 1 Ocak 1863'te yürürlüğe koyduğu Özgürlük Bildirgesi ve ardından kabul edilen 13. Anayasa Değişikliği ile ABD topraklarında kölelik tamamen yasaklandı.",
+                figures: "Abraham Lincoln, Ulysses S. Grant, Frederick Douglass"
+            },
+            {
+                year: "1869",
+                era: "civilwar",
+                eraLabel: "1861-1865 İç Savaş & Birlik",
+                title: "Kıtalararası İlk Demiryolunun Tamamlanması",
+                summary: "Atlas Okyanusu kıyıları ile Pasifik kıyısı demir ağlarla birbirine bağlanarak ülkenin batıya doğru ekonomik ve sosyal dönüşümü hızlandı.",
+                details: "Utah eyaletindeki Promontory Zirvesi'nde çakılan 'Altın Çivi' ile doğu ve batı hatları birleşti; aylar süren tehlikeli yolculuklar bir haftaya indi.",
+                figures: "Central Pacific ve Union Pacific Demiryolu İşçileri"
+            },
+            {
+                year: "1929 – 1939",
+                era: "worldwars",
+                eraLabel: "1920-1945 Sanayi & Dünya Savaşları",
+                title: "Büyük Buhran ve 'New Deal' Reformları",
+                summary: "1929 Wall Street çöküşüyle başlayan küresel ekonomik kriz, Roosevelt'in sosyal devlet ve altyapı programlarıyla aşıldı.",
+                details: "Sosyal güvenlik sistemi, bankacılık denetimleri ve dev kamu yatırımlarını içeren New Deal politikaları, Amerikan ekonomisinin temel taşlarını yeniden inşa etti.",
+                figures: "Franklin D. Roosevelt, Eleanor Roosevelt"
+            },
+            {
+                year: "1941 – 1945",
+                era: "worldwars",
+                eraLabel: "1920-1945 Sanayi & Dünya Savaşları",
+                title: "II. Dünya Savaşı ve Küresel Dönüşüm",
+                summary: "Pearl Harbor saldırısının ardından savaşa giren ABD, hem Avrupa hem Pasifik cephelerinde belirleyici rol oynadı.",
+                details: "Savaş sonrası kurulan Birleşmiş Milletler ve Marshall Planı ile Amerika Birleşik Devletleri küresel diplomasi, bilim ve sanayinin merkezine yerleşti.",
+                figures: "Franklin D. Roosevelt, Dwight D. Eisenhower, Harry S. Truman"
+            },
+            {
+                year: "28 Ağustos 1963",
+                era: "modern",
+                eraLabel: "1969 Uzay Çağı & Modern ABD",
+                title: "Sivil Haklar Hareketi ve 'Bir Hayalim Var'",
+                summary: "Irk ayrımcılığına karşı yürütülen barışçıl mücadele, 1964 Medeni Haklar Yasası'nın kabulüyle tarihi bir zafere ulaştı.",
+                details: "Dr. Martin Luther King Jr.'ın Washington'daki Lincoln Anıtı önünde 250 bin kişiye yaptığı tarihi konuşma, eşitlik mücadelesinin evrensel sembolü oldu.",
+                figures: "Martin Luther King Jr., Rosa Parks, Lyndon B. Johnson"
+            },
+            {
+                year: "20 Temmuz 1969",
+                era: "modern",
+                eraLabel: "1969 Uzay Çağı & Modern ABD",
+                title: "Apollo 11: İnsanlığın Ay'a İlk Adımı",
+                summary: "Soğuk Savaş dönemindeki uzay yarışında NASA, insanlığı başka bir gök cismine ulaştıran ilk görevi başarıyla tamamladı.",
+                details: "Komutan Neil Armstrong'un Ay yüzeyine basarken söylediği 'Bir insan için küçük, insanlık için dev bir adım' sözleri tüm dünyada canlı yayınla milyonlara ulaştı.",
+                figures: "Neil Armstrong, Buzz Aldrin, Michael Collins, Margaret Hamilton"
+            },
+            {
+                year: "1970'ler – Günümüz",
+                era: "modern",
+                eraLabel: "1969 Uzay Çağı & Modern ABD",
+                title: "Silikon Vadisi ve Dijital Devrim",
+                summary: "Kişisel bilgisayarlar, internetin temeli ARPANET ve yapay zeka teknolojileri Kaliforniya merkezli inovasyon ekosistemiyle dünyayı değiştirdi.",
+                details: "Mikroişlemcilerden küresel ağ altyapılarına kadar modern bilgi çağının temelini oluşturan teknolojiler Amerikan üniversiteleri ve girişim merkezlerinde doğdu.",
+                figures: "Vint Cerf, Bob Kahn, Grace Hopper ve Silikon Vadisi Öncüleri"
+            }
+        ];
+
+        const timelineGrid = document.getElementById('timelineGrid');
+        const eraButtons = document.querySelectorAll('.era-btn');
+
+        function renderTimeline(filterEra = 'all') {
+            timelineGrid.innerHTML = '';
+            const filtered = filterEra === 'all' 
+                ? historicalEvents 
+                : historicalEvents.filter(ev => ev.era === filterEra);
+
+            filtered.forEach((ev, index) => {
+                const card = document.createElement('article');
+                card.className = 'glass-card rounded-2xl p-6 flex flex-col justify-between cursor-pointer group';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-usaRed/80 text-white font-mono text-xs font-bold">${ev.year}</span>
+                            <span class="text-[11px] text-slate-400 truncate max-w-[170px]">${ev.eraLabel}</span>
+                        </div>
+                        <h3 class="font-serif text-lg font-bold text-white group-hover:text-archiveGold transition mb-2">${ev.title}</h3>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${ev.summary}</p>
+                    </div>
+                    <div class="mt-5 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-archiveGold font-medium">
+                        <span>Arşiv Kaydını İncele</span>
+                        <span class="group-hover:translate-x-1 transition-transform">→</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => openEventModal(ev));
+                timelineGrid.appendChild(card);
+            });
+        }
+
+        eraButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                eraButtons.forEach(b => {
+                    b.classList.remove('bg-archiveGold', 'text-archiveNavy', 'font-semibold');
+                    b.classList.add('bg-white/10', 'text-slate-200', 'font-medium');
+                });
+                btn.classList.remove('bg-white/10', 'text-slate-200', 'font-medium');
+                btn.classList.add('bg-archiveGold', 'text-archiveNavy', 'font-semibold');
+
+                renderTimeline(btn.dataset.era);
+            });
+        });
+
+        renderTimeline('all');
+
+        // Modal İşlemleri
+        const eventModal = document.getElementById('eventModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        function openEventModal(ev) {
+            document.getElementById('modalYear').textContent = ev.year;
+            document.getElementById('modalEraBadge').textContent = ev.eraLabel;
+            document.getElementById('modalTitle').textContent = ev.title;
+            document.getElementById('modalDescription').textContent = ev.details;
+            document.getElementById('modalFigures').textContent = ev.figures;
+
+            eventModal.classList.remove('hidden');
+            eventModal.classList.add('flex');
+        }
+
+        function closeEventModal() {
+            eventModal.classList.add('hidden');
+            eventModal.classList.remove('flex');
+        }
+
+        closeModalBtn.addEventListener('click', closeEventModal);
+        eventModal.addEventListener('click', (e) => {
+            if (e.target === eventModal) closeEventModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !eventModal.classList.contains('hidden')) {
+                closeEventModal();
+            }
+        });
+
+
+        /**
+         * =========================================================================
+         * 3. İNTERAKTİF ABD TARİHİ TESTİ (QUIZ)
+         * =========================================================================
+         */
+        const quizData = [
+            {
+                era: "Kuruluş Dönemi",
+                question: "1776 Amerikan Bağımsızlık Bildirgesi'nin baş yazarı olan ve daha sonra 3. ABD Başkanı seçilen lider kimdir?",
+                options: ["George Washington", "Thomas Jefferson", "Benjamin Franklin", "John Adams"],
+                correct: 1,
+                explanation: "Doğru! Thomas Jefferson, 1776'da Bağımsızlık Bildirgesi'ni kaleme almış ve 1801-1809 yılları arasında 3. Başkan olarak görev yapmıştır."
+            },
+            {
+                era: "Ulusal Semboller",
+                question: "ABD bayrağındaki 13 kırmızı ve beyaz yatay şerit neyi temsil etmektedir?",
+                options: ["İlk 13 başkanı", "Bağımsızlık ilan eden ilk 13 koloniyi", "Anayasadaki 13 maddeyi", "13 büyük nehri"],
+                correct: 1,
+                explanation: "Doğru! 13 şerit Büyük Britanya'dan bağımsızlığını ilan eden ilk 13 koloniyi, 50 yıldız ise bugünkü 50 eyaleti simgeler."
+            },
+            {
+                era: "İç Savaş & Birlik",
+                question: "Amerikan İç Savaşı sırasında ulusal birliği koruyan ve 1863'te Özgürlük Bildirgesi'ni yayımlayan başkan kimdir?",
+                options: ["Abraham Lincoln", "Ulysses S. Grant", "Andrew Jackson", "Theodore Roosevelt"],
+                correct: 0,
+                explanation: "Doğru! 16. Başkan Abraham Lincoln, 1863 Özgürlük Bildirgesi ile köleliğin kaldırılmasının önünü açmıştır."
+            },
+            {
+                era: "Diplomatik Tarih",
+                question: "New York limanında yer alan Özgürlük Heykeli, 1886 yılında hangi ülke tarafından ABD'ye hediye edilmiştir?",
+                options: ["İngiltere", "İspanya", "Fransa", "İtalya"],
+                correct: 2,
+                explanation: "Doğru! Özgürlük Heykeli, Amerikan Bağımsızlığı'nın 100. yılı anısına Fransa halkı tarafından hediye edilmiştir."
+            },
+            {
+                era: "Uzay Çağı",
+                question: "20 Temmuz 1969'da Apollo 11 göreviyle Ay yüzeyine ayak basan ilk insan kimdir?",
+                options: ["Buzz Aldrin", "John Glenn", "Neil Armstrong", "Alan Shepard"],
+                correct: 2,
+                explanation: "Doğru! Apollo 11 komutanı Neil Armstrong, Ay yüzeyine adım atan ilk insan olarak tarihe geçmiştir."
+            }
+        ];
+
+        let currentQIndex = 0;
+        let quizScore = 0;
+        let answeredCurrent = false;
+
+        const quizProgressEl = document.getElementById('quizProgress');
+        const quizEraTagEl = document.getElementById('quizEraTag');
+        const quizQuestionEl = document.getElementById('quizQuestion');
+        const quizOptionsEl = document.getElementById('quizOptions');
+        const quizFeedbackEl = document.getElementById('quizFeedback');
+        const quizScoreBadgeEl = document.getElementById('quizScoreBadge');
+        const nextQuestionBtn = document.getElementById('nextQuestionBtn');
+        const restartQuizBtn = document.getElementById('restartQuizBtn');
+
+        function loadQuizQuestion() {
+            answeredCurrent = false;
+            nextQuestionBtn.disabled = true;
+            quizFeedbackEl.classList.add('hidden');
+
+            if (currentQIndex >= quizData.length) {
+                quizProgressEl.textContent = "Test Tamamlandı";
+                quizEraTagEl.textContent = "Sonuç Raporu";
+                quizQuestionEl.textContent = `Tebrikler! ${quizData.length} sorudan ${quizScore} tanesini doğru yanıtladınız.`;
+                quizOptionsEl.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-archiveGold/15 border border-archiveGold/35 text-xs sm:text-sm text-slate-200">
+                        ${quizScore >= 4 ? "🏆 Harika bir tarih bilgisi! Amerikan tarihinin dönüm noktalarına oldukça hakimsiniz." : "📚 Güzel deneme! Zaman tünelindeki arşiv kartlarını inceleyerek skorunuzu yükseltebilirsiniz."}
+                    </div>
+                `;
+                nextQuestionBtn.textContent = "Tamamlandı";
+                return;
+            }
+
+            const q = quizData[currentQIndex];
+            quizProgressEl.textContent = `Soru ${currentQIndex + 1} / ${quizData.length}`;
+            quizEraTagEl.textContent = q.era;
+            quizQuestionEl.textContent = q.question;
+            nextQuestionBtn.textContent = currentQIndex === quizData.length - 1 ? "Sonucu Gör →" : "Sonraki Soru →";
+
+            quizOptionsEl.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-4 py-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs sm:text-sm text-slate-200 transition flex items-center justify-between';
+                btn.innerHTML = `<span>${opt}</span>`;
+                btn.addEventListener('click', () => handleAnswer(idx, btn));
+                quizOptionsEl.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, clickedBtn) {
+            if (answeredCurrent) return;
+            answeredCurrent = true;
+            nextQuestionBtn.disabled = false;
+
+            const q = quizData[currentQIndex];
+            const allOptionBtns = quizOptionsEl.querySelectorAll('button');
+
+            allOptionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correct) {
+                    btn.className = 'w-full text-left px-4 py-3 rounded-xl bg-emerald-500/25 border border-emerald-400 text-xs sm:text-sm text-emerald-200 font-semibold flex items-center justify-between';
+                    btn.innerHTML += `<span>✓</span>`;
+                } else if (idx === selectedIndex && idx !== q.correct) {
+                    btn.className = 'w-full text-left px-4 py-3 rounded-xl bg-red-500/25 border border-red-400 text-xs sm:text-sm text-red-200 flex items-center justify-between';
+                    btn.innerHTML += `<span>✕</span>`;
+                }
+            });
+
+            if (selectedIndex === q.correct) {
+                quizScore++;
+                quizScoreBadgeEl.textContent = `Skor: ${quizScore} / ${quizData.length}`;
+                quizFeedbackEl.className = 'mt-4 p-3 rounded-xl text-xs leading-relaxed bg-emerald-950/60 border border-emerald-500/30 text-emerald-200';
+            } else {
+                quizFeedbackEl.className = 'mt-4 p-3 rounded-xl text-xs leading-relaxed bg-red-950/60 border border-red-500/30 text-red-200';
+            }
+
+            quizFeedbackEl.textContent = q.explanation;
+            quizFeedbackEl.classList.remove('hidden');
+        }
+
+        nextQuestionBtn.addEventListener('click', () => {
+            currentQIndex++;
+            loadQuizQuestion();
+        });
+
+        restartQuizBtn.addEventListener('click', () => {
+            currentQIndex = 0;
+            quizScore = 0;
+            quizScoreBadgeEl.textContent = `Skor: 0 / ${quizData.length}`;
+            loadQuizQuestion();
+        });
+
+        loadQuizQuestion();
+
+
+        /**
+         * =========================================================================
+         * 4. GÜNÜN TARİHİ NOTU RASTGELE ÜRETİCİ
+         * =========================================================================
+         */
+        const historyNotes = [
+            {
+                id: "#01",
+                title: "1867 Alaska Satın Alımı",
+                body: "ABD Dışişleri Bakanı William Seward, 1867 yılında Alaska'yı Rus İmparatorluğu'ndan 7.2 milyon dolara (dönüm başına yaklaşık 2 sent) satın aldığında basında 'Seward'ın Aptallığı' olarak alay konusu olmuştu. Yıllar sonra bölgede keşfedilen devasa altın ve petrol rezervleri bu hamleyi tarihin en kârlı anlaşmalarından birine dönüştürdü."
+            },
+            {
+                id: "#02",
+                title: "Beyaz Saray'ın İlk Adı",
+                body: "ABD başkanlarının resmi ikametgahı olan Beyaz Saray (White House), 1800 yılında tamamlandığında 'Başkanlık Sarayı' veya 'Yürütme Konağı' olarak anılıyordu. Yapıya resmi olarak 'White House' adını veren kişi 1901 yılında Başkan Theodore Roosevelt olmuştur."
+            },
+            {
+                id: "#03",
+                title: "50 Yıldızlı Bayrağın Tasarımcısı Bir Lise Öğrencisiydi",
+                body: "Bugün kullanılan 50 yıldızlı ABD bayrağının düzeni, 1958 yılında Ohio'da yaşayan 17 yaşındaki lise öğrencisi Robert G. Heft tarafından bir tarih dersi projesi olarak tasarlandı. Öğretmeninden başlangıçta 'B-' notu alan tasarım, Alaska ve Hawaii'nin eyalet olmasıyla Başkan Eisenhower tarafından resmi bayrak seçildi."
+            },
+            {
+                id: "#04",
+                title: "Amerikan Kongre Kütüphanesi'nin Doğuşu",
+                body: "1814'teki savaş sırasında İngiliz birlikleri Washington'ı yakınca Kongre Kütüphanesi'nin tüm kitapları kül oldu. Bunun üzerine Thomas Jefferson, 50 yılda topladığı 6.487 ciltlik kişisel kütüphanesini Kongre'ye satarak bugünkü dünyanın en büyük kütüphanesinin çekirdeğini oluşturdu."
+            },
+            {
+                id: "#05",
+                title: "İlk ABD Başkenti Washington D.C. Değildi",
+                body: "ABD Anayasası yürürlüğe girdikten sonra ülkenin ilk başkenti 1789-1790 yılları arasında New York City idi. George Washington ilk başkanlık yeminini New York'taki Federal Hall balkonunda etmiştir; başkent daha sonra 10 yıllığına Philadelphia'ya, ardından Washington D.C.'ye taşındı."
+            }
+        ];
+
+        let currentNoteIdx = 0;
+        const noteIndexEl = document.getElementById('noteIndex');
+        const noteTitleEl = document.getElementById('noteTitle');
+        const noteBodyEl = document.getElementById('noteBody');
+        const randomNoteBtn = document.getElementById('randomNoteBtn');
+
+        randomNoteBtn.addEventListener('click', () => {
+            currentNoteIdx = (currentNoteIdx + 1) % historyNotes.length;
+            const note = historyNotes[currentNoteIdx];
+
+            noteBodyEl.style.opacity = '0';
+            setTimeout(() => {
+                noteIndexEl.textContent = note.id;
+                noteTitleEl.textContent = note.title;
+                noteBodyEl.textContent = note.body;
+                noteBodyEl.style.opacity = '1';
+            }, 180);
+        });
+    </script>
+</body>
+</html>
